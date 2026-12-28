@@ -478,6 +478,8 @@
               <span id="client-uri" class="mono-meta hidden"></span>
               <span class="label" style="margin-top: 6px">Redirecionamento (Callback)</span>
               <span id="redirect-uri" class="mono-meta"></span>
+              <span id="scope-label" class="label hidden" style="margin-top: 6px">Escopos solicitados</span>
+              <span id="scope-value" class="mono-meta hidden"></span>
             </div>
 
             <div class="panel">
@@ -486,14 +488,23 @@
                 <li class="perm-item">
                   <span class="perm-dot" aria-hidden="true"></span>
                   <span>
-                    Ler perfil de atleta, histórico de treinos, PRs, volume muscular e catálogo de
-                    exercícios.
+                    <strong>Treino:</strong> ler perfil de atleta, histórico de treinos, PRs,
+                    volume muscular e catálogo; criar e editar rotinas, pastas, exercícios
+                    personalizados e dias de descanso.
                   </span>
                 </li>
                 <li class="perm-item">
                   <span class="perm-dot" aria-hidden="true"></span>
                   <span>
-                    Criar e editar rotinas, pastas, exercícios personalizados e dias de descanso.
+                    <strong>Dieta &amp; Suplementação:</strong> ler e atualizar metas, cardápios,
+                    alimentos, diário alimentar, suplementos e controle de estoque.
+                  </span>
+                </li>
+                <li class="perm-item">
+                  <span class="perm-dot" aria-hidden="true"></span>
+                  <span>
+                    <strong>Contexto &amp; Peso Corporal:</strong> ler e atualizar onboarding
+                    progressivo do atleta e histórico de pesagens.
                   </span>
                 </li>
                 <li class="perm-item">
@@ -527,8 +538,44 @@
       </p>
     </main>
 
+    <script>
+      window.__insideOAuthLoaded = false
+      window.__insideOAuthFallbackShown = false
+      function showModuleLoadError() {
+        if (window.__insideOAuthLoaded || window.__insideOAuthFallbackShown) return
+        window.__insideOAuthFallbackShown = true
+        var loading = document.getElementById('view-loading')
+        var errView = document.getElementById('view-error')
+        var errMsg = document.getElementById('error-message')
+        var retry = document.getElementById('retry-btn')
+        if (loading) loading.classList.add('hidden')
+        if (errMsg) {
+          errMsg.textContent =
+            'Não foi possível carregar o módulo de autenticação. Verifique sua conexão, desative bloqueadores que impeçam esm.sh e tente novamente.'
+        }
+        if (retry) {
+          retry.onclick = function () {
+            window.location.reload()
+          }
+        }
+        if (errView) errView.classList.remove('hidden')
+      }
+      window.addEventListener(
+        'error',
+        function (ev) {
+          if (ev && ev.target && ev.target.tagName === 'SCRIPT' && ev.target.type === 'module') {
+            showModuleLoadError()
+          }
+        },
+        true,
+      )
+      window.setTimeout(showModuleLoadError, 8000)
+    </script>
+
     <script type="module">
       import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.121.0'
+
+      window.__insideOAuthLoaded = true
 
       const SUPABASE_URL = 'https://ojgzhbtafjxqckrwywur.supabase.co'
       const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_y28O5w6668ZA__pvCEc_Gw_WrT7QJn9'
@@ -566,6 +613,8 @@
       const clientNameEl = document.getElementById('client-name')
       const clientUriEl = document.getElementById('client-uri')
       const redirectUriEl = document.getElementById('redirect-uri')
+      const scopeLabelEl = document.getElementById('scope-label')
+      const scopeValueEl = document.getElementById('scope-value')
       const consentError = document.getElementById('consent-error')
       const approveBtn = document.getElementById('approve-btn')
       const denyBtn = document.getElementById('deny-btn')
@@ -642,6 +691,12 @@
           }
 
           if (!('authorization_id' in data)) {
+            if (!data.redirect_url || typeof data.redirect_url !== 'string') {
+              errorMessage.textContent =
+                'O servidor não retornou uma URL de redirecionamento válida. Reinicie a conexão no aplicativo de IA.'
+              showView('error')
+              return
+            }
             redirectText.textContent = 'Acesso já autorizado anteriormente. Redirecionando...'
             showView('redirecting')
             window.location.assign(data.redirect_url)
@@ -661,6 +716,16 @@
           }
 
           redirectUriEl.textContent = data.redirect_uri || '—'
+          const requestedScope = typeof data.scope === 'string' ? data.scope.trim() : ''
+          if (requestedScope) {
+            scopeValueEl.textContent = requestedScope
+            scopeLabelEl.classList.remove('hidden')
+            scopeValueEl.classList.remove('hidden')
+          } else {
+            scopeValueEl.textContent = ''
+            scopeLabelEl.classList.add('hidden')
+            scopeValueEl.classList.add('hidden')
+          }
           consentError.classList.add('hidden')
           setDecisionDisabled(false)
           showView('consent')
