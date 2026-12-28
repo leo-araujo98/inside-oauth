@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0E0E0C" />
+    <title>Inside App — Servidor MCP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Martian+Mono:wght@500;600;700&family=Silkscreen&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #0e0e0c;
+        --surface: #161613;
+        --surface-2: #1e1e1a;
+        --surface-3: #282823;
+        --border: #2e2e28;
+        --border-strong: #3b3b34;
+        --text: #eeebe3;
+        --text-2: #b6b2a6;
+        --text-3: #929083;
+        --accent: #ff6b2c;
+        --accent-pressed: #e2561c;
+        --accent-soft: rgba(255, 107, 44, 0.13);
+        --accent-line: rgba(255, 107, 44, 0.42);
+        --on-accent: #170a04;
+        --success: #4fcb8f;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background-color: var(--bg);
+        color: var(--text);
+        font-family: 'Archivo', system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      body {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        padding: max(20px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom));
+      }
+
+      .shell {
+        width: 100%;
+        max-width: 460px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .hero-card {
+        background-color: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+        clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+      }
+
+      .knurl-band {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 18px;
+        border-bottom: 1px solid var(--border);
+        background-color: var(--surface-2);
+        background-image:
+          repeating-linear-gradient(
+            45deg,
+            rgba(238, 235, 227, 0.05) 0,
+            rgba(238, 235, 227, 0.05) 1px,
+            transparent 1px,
+            transparent 7px
+          ),
+          repeating-linear-gradient(
+            -45deg,
+            rgba(238, 235, 227, 0.05) 0,
+            rgba(238, 235, 227, 0.05) 1px,
+            transparent 1px,
+            transparent 7px
+          );
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 900;
+        font-size: 13px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .hud-badge {
+        font-family: 'Silkscreen', monospace;
+        font-size: 10px;
+        letter-spacing: 0.04em;
+        color: var(--accent);
+        background-color: var(--accent-soft);
+        border: 1px solid var(--accent-line);
+        padding: 3px 7px;
+        border-radius: 3px;
+      }
+
+      .hero-body {
+        padding: 20px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 26px;
+        line-height: 1.05;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: -0.02em;
+      }
+
+      p {
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.5;
+        color: var(--text-2);
+      }
+
+      .endpoint-box {
+        background-color: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .label-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .label {
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: var(--text-3);
+      }
+
+      .tag {
+        font-family: 'Martian Mono', monospace;
+        font-size: 10px;
+        font-weight: 600;
+        color: var(--text-2);
+        background-color: var(--surface-3);
+        border: 1px solid var(--border-strong);
+        border-radius: 3px;
+        padding: 2px 6px;
+      }
+
+      .endpoint-url {
+        font-family: 'Martian Mono', monospace;
+        font-variant-numeric: tabular-nums;
+        font-size: 12px;
+        line-height: 1.55;
+        color: var(--text);
+        word-break: break-all;
+        user-select: all;
+      }
+
+      .btn-primary {
+        width: 100%;
+        min-height: 48px;
+        border: 0;
+        background-color: var(--accent);
+        color: var(--on-accent);
+        font-family: 'Archivo', sans-serif;
+        font-size: 14px;
+        font-weight: 800;
+        letter-spacing: 1.2px;
+        text-transform: uppercase;
+        cursor: pointer;
+        clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+        transition: transform 140ms ease, background-color 140ms ease;
+      }
+
+      .btn-primary:hover {
+        background-color: var(--accent-pressed);
+      }
+
+      .btn-primary:active {
+        transform: scale(0.98);
+      }
+
+      .card {
+        background-color: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .card-title {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .steps {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .step {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        background-color: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 12px;
+      }
+
+      .step-num {
+        flex-shrink: 0;
+        font-family: 'Martian Mono', monospace;
+        font-variant-numeric: tabular-nums;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text);
+        background-color: var(--surface-3);
+        border: 1px solid var(--border-strong);
+        border-radius: 6px;
+        padding: 4px 7px;
+      }
+
+      .step-text {
+        font-size: 13px;
+        line-height: 1.45;
+        color: var(--text-2);
+      }
+
+      .step-text strong {
+        color: var(--text);
+        font-weight: 700;
+      }
+
+      .copy-feedback {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--success);
+        min-height: 16px;
+        text-align: center;
+      }
+
+      .footer {
+        font-size: 12px;
+        color: var(--text-3);
+        text-align: center;
+        padding-top: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero-card">
+        <div class="knurl-band">
+          <div class="brand">INSIDE APP</div>
+          <span class="hud-badge">MCP / OAUTH 2.1</span>
+        </div>
+        <div class="hero-body">
+          <h1>Conecte sua IA aos seus treinos</h1>
+          <p>
+            Use o endpoint remoto abaixo no Claude, ChatGPT ou Gemini (web e celular) para analisar
+            histórico, PRs, volume muscular e orquestrar rotinas com segurança.
+          </p>
+
+          <div class="endpoint-box">
+            <div class="label-row">
+              <span class="label">Endpoint MCP (HTTPS)</span>
+              <span class="tag">STREAMABLE HTTP</span>
+            </div>
+            <div class="endpoint-url" id="mcp-endpoint">
+              https://ojgzhbtafjxqckrwywur.supabase.co/functions/v1/inside-mcp
+            </div>
+          </div>
+
+          <button type="button" class="btn-primary" id="copy-btn">Copiar endpoint MCP</button>
+          <div class="copy-feedback" id="copy-feedback" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">Celular e Web (OAuth 2.1)</h2>
+        <div class="steps">
+          <div class="step">
+            <span class="step-num">01</span>
+            <span class="step-text"><strong>Copie o endpoint</strong> acima.</span>
+          </div>
+          <div class="step">
+            <span class="step-num">02</span>
+            <span class="step-text">
+              No <strong>Claude</strong>, <strong>ChatGPT</strong> ou <strong>Gemini</strong>,
+              adicione um conector ou app MCP customizado e cole a URL.
+            </span>
+          </div>
+          <div class="step">
+            <span class="step-num">03</span>
+            <span class="step-text">
+              Entre com sua conta <strong>Inside App</strong> na tela de autorização para liberar
+              o acesso no navegador e no celular.
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">CLI e Agentes Locais (Token PAT)</h2>
+        <p>
+          Para Antigravity, Gemini CLI, Cursor ou Codex, gere um token revogável diretamente no app
+          em <strong>Perfil → Integração IA (MCP) → CLI / Token</strong> e envie no cabeçalho
+          <code>Authorization: Bearer inside_pat_...</code>.
+        </p>
+      </section>
+
+      <p class="footer">
+        Você pode revogar qualquer app conectado ou token a qualquer momento no Perfil do Inside App.
+      </p>
+    </main>
+
+    <script>
+      const copyBtn = document.getElementById('copy-btn')
+      const endpointEl = document.getElementById('mcp-endpoint')
+      const feedbackEl = document.getElementById('copy-feedback')
+
+      copyBtn.addEventListener('click', async () => {
+        const value = endpointEl.textContent.trim()
+        try {
+          await navigator.clipboard.writeText(value)
+          feedbackEl.textContent = 'Endpoint copiado para a área de transferência.'
+        } catch {
+          const range = document.createRange()
+          range.selectNodeContents(endpointEl)
+          const selection = window.getSelection()
+          selection.removeAllRanges()
+          selection.addRange(range)
+          feedbackEl.textContent = 'URL selecionada — copie manualmente.'
+        }
+        window.setTimeout(() => {
+          feedbackEl.textContent = ''
+        }, 2500)
+      })
+    </script>
+  </body>
+</html>

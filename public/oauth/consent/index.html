@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0E0E0C" />
+    <title>Inside App — Autorizar Acesso IA (OAuth 2.1)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Martian+Mono:wght@500;600;700&family=Silkscreen&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #0e0e0c;
+        --surface: #161613;
+        --surface-2: #1e1e1a;
+        --surface-3: #282823;
+        --border: #2e2e28;
+        --border-strong: #3b3b34;
+        --text: #eeebe3;
+        --text-2: #b6b2a6;
+        --text-3: #929083;
+        --accent: #ff6b2c;
+        --accent-pressed: #e2561c;
+        --accent-soft: rgba(255, 107, 44, 0.13);
+        --accent-line: rgba(255, 107, 44, 0.42);
+        --on-accent: #170a04;
+        --success: #4fcb8f;
+        --danger: #f2554f;
+        --danger-soft: rgba(242, 85, 79, 0.13);
+        --danger-line: rgba(242, 85, 79, 0.42);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background-color: var(--bg);
+        color: var(--text);
+        font-family: 'Archivo', system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      body {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: max(20px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+      }
+
+      .shell {
+        width: 100%;
+        max-width: 440px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .card {
+        background-color: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+        clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+      }
+
+      .knurl-band {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 18px;
+        border-bottom: 1px solid var(--border);
+        background-color: var(--surface-2);
+        background-image:
+          repeating-linear-gradient(
+            45deg,
+            rgba(238, 235, 227, 0.05) 0,
+            rgba(238, 235, 227, 0.05) 1px,
+            transparent 1px,
+            transparent 7px
+          ),
+          repeating-linear-gradient(
+            -45deg,
+            rgba(238, 235, 227, 0.05) 0,
+            rgba(238, 235, 227, 0.05) 1px,
+            transparent 1px,
+            transparent 7px
+          );
+      }
+
+      .brand {
+        font-weight: 900;
+        font-size: 13px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .hud-badge {
+        font-family: 'Silkscreen', monospace;
+        font-size: 10px;
+        letter-spacing: 0.04em;
+        color: var(--accent);
+        background-color: var(--accent-soft);
+        border: 1px solid var(--accent-line);
+        padding: 3px 7px;
+        border-radius: 3px;
+      }
+
+      .card-body {
+        padding: 20px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 22px;
+        line-height: 1.15;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+      }
+
+      p {
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.48;
+        color: var(--text-2);
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      .panel {
+        background-color: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 13px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .label {
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: var(--text-3);
+      }
+
+      .client-name {
+        font-size: 17px;
+        font-weight: 800;
+        color: var(--text);
+        word-break: break-word;
+      }
+
+      .mono-meta {
+        font-family: 'Martian Mono', monospace;
+        font-size: 11px;
+        line-height: 1.45;
+        color: var(--text-3);
+        word-break: break-all;
+      }
+
+      .account-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        background-color: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 12px;
+      }
+
+      .account-info {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .account-email {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .link-btn {
+        flex-shrink: 0;
+        min-height: 44px;
+        padding: 0 10px;
+        border: 1px solid var(--border-strong);
+        border-radius: 8px;
+        background-color: var(--surface);
+        color: var(--text-2);
+        font-family: 'Archivo', sans-serif;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .link-btn:hover {
+        background-color: var(--surface-3);
+        color: var(--text);
+      }
+
+      .perm-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .perm-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        font-size: 13px;
+        line-height: 1.42;
+        color: var(--text-2);
+      }
+
+      .perm-dot {
+        flex-shrink: 0;
+        width: 8px;
+        height: 8px;
+        margin-top: 5px;
+        background-color: var(--success);
+        clip-path: polygon(2px 0, 100% 0, 100% calc(100% - 2px), calc(100% - 2px) 100%, 0 100%, 0 2px);
+      }
+
+      .perm-dot.shield {
+        background-color: var(--accent);
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .field label {
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: var(--text-3);
+      }
+
+      .field input {
+        width: 100%;
+        min-height: 46px;
+        padding: 0 13px;
+        border-radius: 8px;
+        border: 1px solid var(--border-strong);
+        background-color: var(--surface-2);
+        color: var(--text);
+        font-family: 'Archivo', sans-serif;
+        font-size: 15px;
+        outline: none;
+      }
+
+      .field input::placeholder {
+        color: var(--text-3);
+      }
+
+      .field input:focus {
+        border-color: var(--accent);
+      }
+
+      .alert {
+        border-radius: 8px;
+        border: 1px solid var(--danger-line);
+        background-color: var(--danger-soft);
+        padding: 11px 12px;
+        font-size: 13px;
+        line-height: 1.4;
+        color: var(--danger);
+      }
+
+      .actions {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .btn-primary,
+      .btn-secondary {
+        width: 100%;
+        min-height: 48px;
+        font-family: 'Archivo', sans-serif;
+        font-size: 14px;
+        font-weight: 800;
+        letter-spacing: 1.2px;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: transform 140ms ease, background-color 140ms ease;
+      }
+
+      .btn-primary {
+        border: 0;
+        background-color: var(--accent);
+        color: var(--on-accent);
+        clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background-color: var(--accent-pressed);
+      }
+
+      .btn-secondary {
+        border: 1px solid var(--border-strong);
+        border-radius: 8px;
+        background-color: var(--surface-2);
+        color: var(--text);
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .btn-secondary:hover:not(:disabled) {
+        background-color: var(--surface-3);
+      }
+
+      .btn-primary:active:not(:disabled),
+      .btn-secondary:active:not(:disabled) {
+        transform: scale(0.98);
+      }
+
+      .btn-primary:disabled,
+      .btn-secondary:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+
+      .spinner {
+        width: 24px;
+        height: 24px;
+        border: 2.5px solid var(--surface-3);
+        border-top-color: var(--accent);
+        border-radius: 999px;
+        animation: spin 750ms linear infinite;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .loading-box {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        padding: 18px 0;
+        text-align: center;
+      }
+
+      .footer {
+        font-size: 12px;
+        color: var(--text-3);
+        text-align: center;
+        padding: 0 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <section class="card">
+        <div class="knurl-band">
+          <div class="brand">INSIDE APP</div>
+          <span class="hud-badge">OAUTH 2.1</span>
+        </div>
+
+        <div class="card-body">
+          <!-- Loading -->
+          <div id="view-loading" class="loading-box">
+            <div class="spinner" aria-hidden="true"></div>
+            <p id="loading-text">Verificando solicitação de autorização...</p>
+          </div>
+
+          <!-- Sem authorization_id -->
+          <div id="view-missing" class="hidden" style="display: flex; flex-direction: column; gap: 14px">
+            <h1>Nenhuma solicitação ativa</h1>
+            <p>
+              Esta tela é aberta automaticamente quando você conecta o Inside App no Claude,
+              ChatGPT ou Gemini usando a URL do servidor MCP.
+            </p>
+            <a class="btn-secondary" href="../../">Ver instruções de conexão</a>
+          </div>
+
+          <!-- Erro -->
+          <div id="view-error" class="hidden" style="display: flex; flex-direction: column; gap: 14px">
+            <h1>Não foi possível continuar</h1>
+            <div id="error-message" class="alert" role="alert"></div>
+            <div class="actions">
+              <button type="button" id="retry-btn" class="btn-primary">Tentar novamente</button>
+              <a class="btn-secondary" href="../../">Voltar para instruções</a>
+            </div>
+          </div>
+
+          <!-- Login -->
+          <form id="view-login" class="hidden" style="display: flex; flex-direction: column; gap: 14px" novalidate>
+            <div style="display: flex; flex-direction: column; gap: 6px">
+              <h1>Entrar na conta Inside</h1>
+              <p>Faça login para revisar e aprovar o acesso da sua IA aos seus treinos.</p>
+            </div>
+
+            <div id="login-error" class="alert hidden" role="alert"></div>
+
+            <div class="field">
+              <label for="email-input">E-mail</label>
+              <input
+                id="email-input"
+                type="email"
+                name="email"
+                autocomplete="email"
+                placeholder="seu@email.com"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <label for="password-input">Senha</label>
+              <input
+                id="password-input"
+                type="password"
+                name="password"
+                autocomplete="current-password"
+                placeholder="Sua senha"
+                required
+              />
+            </div>
+
+            <button type="submit" id="login-submit-btn" class="btn-primary">Entrar e continuar</button>
+          </form>
+
+          <!-- Consentimento -->
+          <div id="view-consent" class="hidden" style="display: flex; flex-direction: column; gap: 14px">
+            <div style="display: flex; flex-direction: column; gap: 6px">
+              <h1>Autorizar aplicativo</h1>
+              <p>Confirme se você reconhece este cliente de IA antes de liberar acesso.</p>
+            </div>
+
+            <div class="account-row">
+              <div class="account-info">
+                <span class="label">Conta conectada</span>
+                <span id="account-email" class="account-email"></span>
+              </div>
+              <button type="button" id="switch-account-btn" class="link-btn">Trocar conta</button>
+            </div>
+
+            <div class="panel">
+              <span class="label">Aplicativo solicitante</span>
+              <span id="client-name" class="client-name"></span>
+              <span id="client-uri" class="mono-meta hidden"></span>
+              <span class="label" style="margin-top: 6px">Redirecionamento (Callback)</span>
+              <span id="redirect-uri" class="mono-meta"></span>
+            </div>
+
+            <div class="panel">
+              <span class="label">Permissões de orquestração</span>
+              <ul class="perm-list">
+                <li class="perm-item">
+                  <span class="perm-dot" aria-hidden="true"></span>
+                  <span>
+                    Ler perfil de atleta, histórico de treinos, PRs, volume muscular e catálogo de
+                    exercícios.
+                  </span>
+                </li>
+                <li class="perm-item">
+                  <span class="perm-dot" aria-hidden="true"></span>
+                  <span>
+                    Criar e editar rotinas, pastas, exercícios personalizados e dias de descanso.
+                  </span>
+                </li>
+                <li class="perm-item">
+                  <span class="perm-dot shield" aria-hidden="true"></span>
+                  <span>
+                    Histórico de treinos já concluídos permanece protegido (nunca alterado ou
+                    excluído).
+                  </span>
+                </li>
+              </ul>
+            </div>
+
+            <div id="consent-error" class="alert hidden" role="alert"></div>
+
+            <div class="actions">
+              <button type="button" id="approve-btn" class="btn-primary">Autorizar acesso</button>
+              <button type="button" id="deny-btn" class="btn-secondary">Negar</button>
+            </div>
+          </div>
+
+          <!-- Redirecionando -->
+          <div id="view-redirecting" class="loading-box hidden">
+            <div class="spinner" aria-hidden="true"></div>
+            <p id="redirect-text">Redirecionando de volta para o aplicativo...</p>
+          </div>
+        </div>
+      </section>
+
+      <p class="footer">
+        Você pode revogar o acesso deste app a qualquer momento em Perfil → Integração IA (MCP).
+      </p>
+    </main>
+
+    <script type="module">
+      import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.121.0'
+
+      const SUPABASE_URL = 'https://ojgzhbtafjxqckrwywur.supabase.co'
+      const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_y28O5w6668ZA__pvCEc_Gw_WrT7QJn9'
+
+      const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+        auth: {
+          autoRefreshToken: true,
+          persistSession: true,
+          detectSessionInUrl: false,
+        },
+      })
+
+      const views = {
+        loading: document.getElementById('view-loading'),
+        missing: document.getElementById('view-missing'),
+        error: document.getElementById('view-error'),
+        login: document.getElementById('view-login'),
+        consent: document.getElementById('view-consent'),
+        redirecting: document.getElementById('view-redirecting'),
+      }
+
+      const loadingText = document.getElementById('loading-text')
+      const redirectText = document.getElementById('redirect-text')
+      const errorMessage = document.getElementById('error-message')
+      const retryBtn = document.getElementById('retry-btn')
+
+      const loginForm = document.getElementById('view-login')
+      const loginError = document.getElementById('login-error')
+      const emailInput = document.getElementById('email-input')
+      const passwordInput = document.getElementById('password-input')
+      const loginSubmitBtn = document.getElementById('login-submit-btn')
+
+      const accountEmailEl = document.getElementById('account-email')
+      const switchAccountBtn = document.getElementById('switch-account-btn')
+      const clientNameEl = document.getElementById('client-name')
+      const clientUriEl = document.getElementById('client-uri')
+      const redirectUriEl = document.getElementById('redirect-uri')
+      const consentError = document.getElementById('consent-error')
+      const approveBtn = document.getElementById('approve-btn')
+      const denyBtn = document.getElementById('deny-btn')
+
+      const params = new URLSearchParams(window.location.search)
+      const authorizationId = params.get('authorization_id')?.trim() || ''
+
+      function showView(name) {
+        for (const [key, el] of Object.entries(views)) {
+          el.classList.toggle('hidden', key !== name)
+        }
+      }
+
+      function translateAuthError(message) {
+        const lower = (message || '').toLowerCase()
+        if (lower.includes('invalid login credentials')) {
+          return 'E-mail ou senha inválidos.'
+        }
+        if (lower.includes('email not confirmed')) {
+          return 'Confirme seu e-mail antes de entrar.'
+        }
+        if (lower.includes('email_address_invalid') || lower.includes('invalid email')) {
+          return 'Endereço de e-mail inválido. Verifique o formato e tente novamente.'
+        }
+        if (lower.includes('rate limit')) {
+          return 'Muitas tentativas. Aguarde alguns instantes e tente novamente.'
+        }
+        return 'Não foi possível concluir o login. Verifique sua conexão e tente novamente.'
+      }
+
+      function translateOAuthError(message) {
+        const lower = (message || '').toLowerCase()
+        if (lower.includes('oauth server is disabled') || lower.includes('not enabled')) {
+          return 'O servidor OAuth 2.1 ainda não está ativado no Supabase deste projeto.'
+        }
+        if (lower.includes('expired') || lower.includes('not found') || lower.includes('invalid')) {
+          return 'Esta solicitação de autorização expirou ou é inválida. Reinicie a conexão no aplicativo de IA.'
+        }
+        return message || 'Não foi possível carregar os detalhes da solicitação OAuth.'
+      }
+
+      function setDecisionDisabled(disabled) {
+        approveBtn.disabled = disabled
+        denyBtn.disabled = disabled
+        switchAccountBtn.disabled = disabled
+      }
+
+      async function loadFlow() {
+        if (!authorizationId) {
+          showView('missing')
+          return
+        }
+
+        loadingText.textContent = 'Verificando solicitação de autorização...'
+        showView('loading')
+
+        try {
+          const {
+            data: { user },
+            error: userErr,
+          } = await supabase.auth.getUser()
+
+          if (userErr || !user) {
+            loginError.classList.add('hidden')
+            showView('login')
+            return
+          }
+
+          const { data, error } = await supabase.auth.oauth.getAuthorizationDetails(authorizationId)
+          if (error || !data) {
+            errorMessage.textContent = translateOAuthError(error?.message)
+            showView('error')
+            return
+          }
+
+          if (!('authorization_id' in data)) {
+            redirectText.textContent = 'Acesso já autorizado anteriormente. Redirecionando...'
+            showView('redirecting')
+            window.location.assign(data.redirect_url)
+            return
+          }
+
+          accountEmailEl.textContent = data.user?.email || user.email || 'Conta autenticada'
+          clientNameEl.textContent = data.client?.name || 'Aplicativo MCP'
+
+          const clientUri = data.client?.uri?.trim() || ''
+          if (clientUri) {
+            clientUriEl.textContent = clientUri
+            clientUriEl.classList.remove('hidden')
+          } else {
+            clientUriEl.textContent = ''
+            clientUriEl.classList.add('hidden')
+          }
+
+          redirectUriEl.textContent = data.redirect_uri || '—'
+          consentError.classList.add('hidden')
+          setDecisionDisabled(false)
+          showView('consent')
+        } catch (err) {
+          errorMessage.textContent =
+            err instanceof Error ? translateOAuthError(err.message) : 'Erro inesperado de rede.'
+          showView('error')
+        }
+      }
+
+      loginForm.addEventListener('submit', async (event) => {
+        event.preventDefault()
+        loginError.classList.add('hidden')
+
+        const email = emailInput.value.trim()
+        const password = passwordInput.value
+        if (!email || !password) {
+          loginError.textContent = 'Informe seu e-mail e sua senha.'
+          loginError.classList.remove('hidden')
+          return
+        }
+
+        loginSubmitBtn.disabled = true
+        loginSubmitBtn.textContent = 'Entrando...'
+        try {
+          const { error } = await supabase.auth.signInWithPassword({ email, password })
+          if (error) {
+            loginError.textContent = translateAuthError(error.message)
+            loginError.classList.remove('hidden')
+            return
+          }
+          passwordInput.value = ''
+          await loadFlow()
+        } catch {
+          loginError.textContent = 'Sem conexão com o servidor. Tente novamente.'
+          loginError.classList.remove('hidden')
+        } finally {
+          loginSubmitBtn.disabled = false
+          loginSubmitBtn.textContent = 'Entrar e continuar'
+        }
+      })
+
+      switchAccountBtn.addEventListener('click', async () => {
+        setDecisionDisabled(true)
+        try {
+          await supabase.auth.signOut()
+        } catch {
+          // prossegue para tela de login mantendo authorization_id
+        }
+        loginError.classList.add('hidden')
+        showView('login')
+      })
+
+      approveBtn.addEventListener('click', async () => {
+        consentError.classList.add('hidden')
+        setDecisionDisabled(true)
+        approveBtn.textContent = 'Autorizando...'
+        try {
+          const { data, error } = await supabase.auth.oauth.approveAuthorization(authorizationId, {
+            skipBrowserRedirect: true,
+          })
+          if (error || !data?.redirect_url) {
+            consentError.textContent = translateOAuthError(error?.message)
+            consentError.classList.remove('hidden')
+            approveBtn.textContent = 'Autorizar acesso'
+            setDecisionDisabled(false)
+            return
+          }
+          redirectText.textContent = 'Acesso autorizado. Redirecionando para o aplicativo...'
+          showView('redirecting')
+          window.location.assign(data.redirect_url)
+        } catch {
+          consentError.textContent = 'Falha de rede ao autorizar. Tente novamente.'
+          consentError.classList.remove('hidden')
+          approveBtn.textContent = 'Autorizar acesso'
+          setDecisionDisabled(false)
+        }
+      })
+
+      denyBtn.addEventListener('click', async () => {
+        consentError.classList.add('hidden')
+        setDecisionDisabled(true)
+        denyBtn.textContent = 'Negando...'
+        try {
+          const { data, error } = await supabase.auth.oauth.denyAuthorization(authorizationId, {
+            skipBrowserRedirect: true,
+          })
+          if (error || !data?.redirect_url) {
+            consentError.textContent = translateOAuthError(error?.message)
+            consentError.classList.remove('hidden')
+            denyBtn.textContent = 'Negar'
+            setDecisionDisabled(false)
+            return
+          }
+          redirectText.textContent = 'Solicitação negada. Retornando ao aplicativo...'
+          showView('redirecting')
+          window.location.assign(data.redirect_url)
+        } catch {
+          consentError.textContent = 'Falha de rede ao negar solicitação. Tente novamente.'
+          consentError.classList.remove('hidden')
+          denyBtn.textContent = 'Negar'
+          setDecisionDisabled(false)
+        }
+      })
+
+      retryBtn.addEventListener('click', () => {
+        void loadFlow()
+      })
+
+      void loadFlow()
+    </script>
+  </body>
+</html>
